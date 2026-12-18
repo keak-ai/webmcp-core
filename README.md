@@ -260,10 +260,10 @@ export GROQ_API_KEY=gsk_...
 npx @keak/webmcp-core generate https://example.com
 ```
 
-To use [Cheaper Inference](https://www.cheaperinference.com/), set `CHEAPER_INFERENCE_API_KEY` in your environment and select the provider on each command. Both commands make billable API calls.
+To use [Cheaper Inference](https://www.cheaperinference.com/), set `CHEAPER_INFERENCE_API_KEY` in your environment and select the provider on each command. Use a site you control with a searchable product catalog in place of `https://shop.example.com`. Once `generate` finds tools and writes `webmcp-output/webmcp.manifest.json`, run `simulate` from the same directory. Both commands can make billable API calls.
 
 ```bash
-npx @keak/webmcp-core generate https://example.com --provider cheaper-inference
+npx @keak/webmcp-core generate https://shop.example.com --format manifest --output ./webmcp-output --provider cheaper-inference
 npx @keak/webmcp-core simulate "search for a product" --provider cheaper-inference
 ```
 
