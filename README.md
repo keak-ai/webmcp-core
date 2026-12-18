@@ -108,7 +108,7 @@ npx playwright install chromium
 --timeout <ms>          Page timeout (default: 30000)
 --cookie <string>       Cookie string for authenticated pages
 --api-key <key>         API key for AI enrichment
---provider <name>       openai, anthropic, google, mistral, groq, xai, deepseek
+--provider <name>       openai, anthropic, google, mistral, groq, xai, deepseek, cheaper-inference
 --model <model>         Model override (defaults per provider below)
 --min-confidence <n>    Minimum confidence for tool proposals
 ```
@@ -238,7 +238,7 @@ Forms without these attributes are still discovered via `aria-label`, `<label>`,
 
 ## AI Enrichment
 
-Pass any supported API key to improve tool names, descriptions, and field docs. The provider is auto-detected from the key prefix.
+Pass any supported API key to improve tool names, descriptions, and field docs. Some providers are detected from the key prefix. Use `--provider` to select one explicitly.
 
 | Provider | Env Variable | Default Model | Auto-Detect |
 |----------|-------------|---------------|-------------|
@@ -249,6 +249,7 @@ Pass any supported API key to improve tool names, descriptions, and field docs. 
 | Groq | `GROQ_API_KEY` | `llama-3.3-70b-versatile` | `gsk_*` |
 | xAI (Grok) | `XAI_API_KEY` | `grok-3-mini-fast` | `xai-*` |
 | DeepSeek | `DEEPSEEK_API_KEY` | `deepseek-chat` | `--provider deepseek` |
+| Cheaper Inference | `CHEAPER_INFERENCE_API_KEY` | `gpt-5.4-mini` | `--provider cheaper-inference` (required) |
 
 ```bash
 # Auto-detected from key prefix
@@ -258,6 +259,15 @@ npx @keak/webmcp-core generate https://example.com --api-key=sk-ant-...
 export GROQ_API_KEY=gsk_...
 npx @keak/webmcp-core generate https://example.com
 ```
+
+To use [Cheaper Inference](https://www.cheaperinference.com/), set `CHEAPER_INFERENCE_API_KEY` in your environment and select the provider on each command. Both commands make billable API calls.
+
+```bash
+npx @keak/webmcp-core generate https://example.com --provider cheaper-inference
+npx @keak/webmcp-core simulate "search for a product" --provider cheaper-inference
+```
+
+Use `--model` to choose another chat model that supports JSON mode. In the SDK, pass `{ provider: "cheaper-inference", apiKey: process.env.CHEAPER_INFERENCE_API_KEY }` to `enhanceWithLlm` as the third argument. The CLI only reads this key when you select Cheaper Inference and never falls back to a different provider's key for these requests.
 
 API keys are never stored in config files.
 

@@ -159,6 +159,18 @@ describe("CLI: error handling", () => {
     expect(output).toContain("No prompt");
   });
 
+  it.each([
+    ["generate", "https://example.com"],
+    ["simulate", "test prompt"],
+  ])("%s fails early when only unrelated API keys are set for Cheaper Inference", async (command, arg) => {
+    const { exitCode, stdout, stderr } = await runCli(
+      [command, arg, "--provider", "cheaper-inference"],
+      { env: { CHEAPER_INFERENCE_API_KEY: "", OPENAI_API_KEY: "unrelated" } }
+    );
+    expect(exitCode).not.toBe(0);
+    expect(stdout + stderr).toContain("CHEAPER_INFERENCE_API_KEY");
+  });
+
   it("simulate without API key exits with error", async () => {
     const cleanEnv: Record<string, string> = {};
     for (const k of [

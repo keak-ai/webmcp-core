@@ -63,7 +63,7 @@ function printUsage(): void {
     --format <format>     Output: snippet, manifest, userscript, yaml, react-hook, html-embed
     --output <dir>        Output directory
     --api-key <key>       API key for AI enrichment
-    --provider <name>     LLM provider: openai, anthropic, google, mistral, groq, xai, deepseek
+    --provider <name>     LLM provider: openai, anthropic, google, mistral, groq, xai, deepseek, cheaper-inference
     --model <model>       LLM model (default: auto per provider)
     --depth <n>           Crawl depth (default: 2)
     --lang <lang>         Output language: ts, js
@@ -79,6 +79,9 @@ function printUsage(): void {
     GROQ_API_KEY          Groq
     XAI_API_KEY           xAI (Grok)
     DEEPSEEK_API_KEY      DeepSeek
+
+  ${chalk.dim("Explicit provider:")}
+    CHEAPER_INFERENCE_API_KEY with --provider cheaper-inference
 
   ${chalk.dim("Examples:")}
     npx @keak/webmcp-core init

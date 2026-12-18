@@ -23,6 +23,7 @@ export async function generateCommand(args: string[]): Promise<void> {
     webmcp generate <url> [options]
 
   If no URL is given, reads from webmcp.config.json.
+  Use --provider cheaper-inference with CHEAPER_INFERENCE_API_KEY for AI enrichment.
 `);
     return;
   }
@@ -45,6 +46,11 @@ export async function generateCommand(args: string[]): Promise<void> {
   const timeout = values.timeout ? parseInt(values.timeout as string, 10) : config?.scan.timeout ?? 30000;
   const outDir = (values.output as string) ?? config?.output.outDir ?? "./webmcp-output";
   const apiKey = resolveApiKey(values as Record<string, unknown>);
+
+  if (values.provider === "cheaper-inference" && !apiKey) {
+    log.error("Set CHEAPER_INFERENCE_API_KEY or pass --api-key for Cheaper Inference.");
+    process.exit(1);
+  }
 
   // Step 1: Ensure Playwright + Scan
   const ready = await ensurePlaywright();
@@ -102,7 +108,8 @@ export async function generateCommand(args: string[]): Promise<void> {
     aiSpinner.start();
 
     const { enhanceWithLlm } = await import("../../synthesizer/llm-client.js");
-    const model = (values.model as string) ?? config?.ai?.model;
+    const model = (values.model as string) ??
+      (provider === "cheaper-inference" ? undefined : config?.ai?.model);
 
     tools = await enhanceWithLlm(tools, scanResult.actions, {
       apiKey,

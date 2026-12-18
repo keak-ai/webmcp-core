@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { detectProvider, getDefaultModel } from "./llm-client.js";
+import { describe, it, expect, vi } from "vitest";
+import { callLlm, detectProvider, getDefaultModel } from "./llm-client.js";
 import type { LlmProvider } from "./llm-client.js";
 
 describe("detectProvider", () => {
@@ -58,7 +58,7 @@ describe("detectProvider", () => {
 });
 
 describe("getDefaultModel", () => {
-  it("all 7 providers return non-empty string", () => {
+  it("all providers return non-empty string", () => {
     const providers: LlmProvider[] = [
       "openai",
       "anthropic",
@@ -67,6 +67,7 @@ describe("getDefaultModel", () => {
       "groq",
       "xai",
       "deepseek",
+      "cheaper-inference",
     ];
     for (const provider of providers) {
       const model = getDefaultModel(provider);
@@ -112,6 +113,7 @@ describe("getDefaultModel", () => {
       "groq",
       "xai",
       "deepseek",
+      "cheaper-inference",
     ];
     for (const provider of providers) {
       const model = getDefaultModel(provider);
@@ -129,10 +131,39 @@ describe("getDefaultModel", () => {
       "groq",
       "xai",
       "deepseek",
+      "cheaper-inference",
     ];
     const models = providers.map((p) => getDefaultModel(p));
     const unique = new Set(models);
     expect(unique.size).toBe(providers.length);
+  });
+});
+
+describe("Cheaper Inference", () => {
+  it("uses Chat Completions with bearer auth, JSON mode and the model's default temperature", async () => {
+    const request = vi.fn(async (_url: string, _init: RequestInit) =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }))
+    );
+    vi.stubGlobal("fetch", request);
+    try {
+      const provider = "cheaper-inference";
+      const result = await callLlm("Return JSON", undefined, {
+        provider, apiKey: "test-key", model: getDefaultModel(provider),
+      });
+      expect(result).toBe('{"ok":true}');
+      expect(request).toHaveBeenCalledTimes(1);
+      const [url, init] = request.mock.calls[0];
+      expect(url).toBe("https://api.cheaperinference.com/v1/chat/completions");
+      expect(init.method).toBe("POST");
+      expect(init.headers).toMatchObject({ Authorization: "Bearer test-key" });
+      expect(JSON.parse(init.body as string)).toEqual({
+        model: "gpt-5.4-mini",
+        messages: [{ role: "user", content: "Return JSON" }],
+        response_format: { type: "json_object" },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
