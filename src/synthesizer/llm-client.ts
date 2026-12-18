@@ -7,7 +7,8 @@ export type LlmProvider =
   | "mistral"
   | "groq"
   | "xai"
-  | "deepseek";
+  | "deepseek"
+  | "cheaper-inference";
 
 export interface LlmClientOptions {
   apiKey?: string;
@@ -64,6 +65,8 @@ export function getDefaultModel(provider: LlmProvider): string {
       return "grok-3-mini-fast";
     case "deepseek":
       return "deepseek-chat";
+    case "cheaper-inference":
+      return "gpt-5.4-mini";
     case "openai":
     default:
       return "gpt-4o-mini";
@@ -164,6 +167,8 @@ interface ProviderConfig {
   authHeader: (apiKey: string) => Record<string, string>;
   /** Whether to include response_format: json_object (not all providers support it) */
   supportsJsonMode: boolean;
+  /** Some reasoning models only accept their default temperature. */
+  useDefaultTemperature?: boolean;
 }
 
 const OPENAI_COMPAT_AUTH = (apiKey: string) => ({
@@ -190,6 +195,12 @@ const PROVIDER_CONFIGS: Record<LlmProvider, ProviderConfig> = {
     baseUrl: "https://api.x.ai/v1/chat/completions",
     authHeader: OPENAI_COMPAT_AUTH,
     supportsJsonMode: true,
+  },
+  "cheaper-inference": {
+    baseUrl: "https://api.cheaperinference.com/v1/chat/completions",
+    authHeader: OPENAI_COMPAT_AUTH,
+    supportsJsonMode: true,
+    useDefaultTemperature: true,
   },
   deepseek: {
     baseUrl: "https://api.deepseek.com/chat/completions",
@@ -229,7 +240,7 @@ export async function callLlm(
   }
 }
 
-// ── OpenAI-compatible (OpenAI, Groq, Mistral, xAI, DeepSeek) ────────────
+// ── OpenAI-compatible providers ────────────
 
 async function callOpenAICompat(
   prompt: string,
@@ -244,8 +255,8 @@ async function callOpenAICompat(
   const body: Record<string, unknown> = {
     model: opts.model,
     messages,
-    temperature: 0.3,
   };
+  if (!config.useDefaultTemperature) body.temperature = 0.3;
   if (config.supportsJsonMode) {
     body.response_format = { type: "json_object" };
   }

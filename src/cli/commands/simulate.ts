@@ -20,7 +20,7 @@ export async function simulateCommand(args: string[]): Promise<void> {
 
   ${chalk.dim("Options:")}
     --api-key <key>       API key (required, or set via env var)
-    --provider <name>     openai, anthropic, google, mistral, groq, xai, deepseek
+    --provider <name>     openai, anthropic, google, mistral, groq, xai, deepseek, cheaper-inference
     --model <model>       LLM model (default: auto per provider)
     --manifest <path>     Path to manifest file (default: auto-detected)
     --help, -h            Show help
@@ -28,6 +28,9 @@ export async function simulateCommand(args: string[]): Promise<void> {
   ${chalk.dim("Environment variables (auto-detected):")}
     OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY,
     MISTRAL_API_KEY, GROQ_API_KEY, XAI_API_KEY, DEEPSEEK_API_KEY
+
+  ${chalk.dim("Explicit provider:")}
+    CHEAPER_INFERENCE_API_KEY with --provider cheaper-inference
 `);
     return;
   }
@@ -41,7 +44,9 @@ export async function simulateCommand(args: string[]): Promise<void> {
   const apiKey = resolveApiKey(values as Record<string, unknown>);
   if (!apiKey) {
     log.error(
-      "API key required. Use --api-key or set a provider env var (e.g. OPENAI_API_KEY)."
+      values.provider === "cheaper-inference"
+        ? "Set CHEAPER_INFERENCE_API_KEY or pass --api-key for Cheaper Inference."
+        : "API key required. Use --api-key or set a provider env var (e.g. OPENAI_API_KEY)."
     );
     process.exit(1);
   }

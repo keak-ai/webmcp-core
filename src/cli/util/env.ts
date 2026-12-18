@@ -14,6 +14,13 @@ const API_KEY_ENV_VARS = [
 ] as const;
 
 export function resolveApiKey(flags: Record<string, unknown>): string | undefined {
+  // Keep the gateway opt-in and never forward an unrelated provider's credentials.
+  if (flags.provider === "cheaper-inference") {
+    const key = typeof flags["api-key"] === "string"
+      ? flags["api-key"]
+      : process.env.CHEAPER_INFERENCE_API_KEY;
+    return key?.trim() || undefined;
+  }
   if (typeof flags["api-key"] === "string") return flags["api-key"];
   for (const key of API_KEY_ENV_VARS) {
     if (process.env[key]) return process.env[key];
@@ -30,6 +37,7 @@ const VALID_PROVIDERS: LlmProvider[] = [
   "groq",
   "xai",
   "deepseek",
+  "cheaper-inference",
 ];
 
 export function resolveProvider(

@@ -13,6 +13,7 @@ describe("resolveApiKey", () => {
     "GROQ_API_KEY",
     "XAI_API_KEY",
     "DEEPSEEK_API_KEY",
+    "CHEAPER_INFERENCE_API_KEY",
   ];
 
   beforeEach(() => {
@@ -30,6 +31,27 @@ describe("resolveApiKey", () => {
         delete process.env[v];
       }
     }
+  });
+
+  it("only reads the Cheaper Inference key for an explicit provider", () => {
+    process.env.CHEAPER_INFERENCE_API_KEY = "gateway-key";
+    expect(resolveApiKey({})).toBeUndefined();
+    expect(resolveApiKey({ provider: "openai" })).toBeUndefined();
+    process.env.WEBMCP_API_KEY = "generic-key";
+    process.env.OPENAI_API_KEY = "openai-key";
+    const flags = { provider: "cheaper-inference" };
+    expect(resolveApiKey(flags)).toBe("gateway-key");
+    expect(resolveApiKey({ ...flags, "api-key": "override" })).toBe("override");
+    expect(resolveProvider("sk-ant-example", flags)).toBe("cheaper-inference");
+  });
+
+  it("does not forward unrelated credentials to Cheaper Inference", () => {
+    process.env.OPENAI_API_KEY = "openai-key";
+    process.env.WEBMCP_API_KEY = "generic-key";
+    const flags = { provider: "cheaper-inference" };
+    expect(resolveApiKey(flags)).toBeUndefined();
+    process.env.CHEAPER_INFERENCE_API_KEY = "  ";
+    expect(resolveApiKey(flags)).toBeUndefined();
   });
 
   it("returns --api-key flag value when provided", () => {
