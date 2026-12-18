@@ -260,11 +260,13 @@ export GROQ_API_KEY=gsk_...
 npx @keak/webmcp-core generate https://example.com
 ```
 
-To use [Cheaper Inference](https://www.cheaperinference.com/), set `CHEAPER_INFERENCE_API_KEY` in your environment and select the provider on each command. Use a site you control with a searchable product catalog in place of `https://shop.example.com`. Once `generate` finds tools and writes `webmcp-output/webmcp.manifest.json`, run `simulate` from the same directory. Both commands can make billable API calls.
+To use [Cheaper Inference](https://www.cheaperinference.com/), set `CHEAPER_INFERENCE_API_KEY` in your environment and select the provider on each command. Use a site you control with a searchable product catalog in place of `https://shop.example.com`. This example writes to a fresh directory and runs `simulate` only when the scan produces a manifest. Both commands can make billable API calls.
 
 ```bash
-npx @keak/webmcp-core generate https://shop.example.com --format manifest --output ./webmcp-output --provider cheaper-inference
-npx @keak/webmcp-core simulate "search for a product" --provider cheaper-inference
+out=$(mktemp -d) &&
+  npx @keak/webmcp-core generate https://shop.example.com --format manifest --output "$out" --provider cheaper-inference &&
+  test -s "$out/webmcp.manifest.json" &&
+  npx @keak/webmcp-core simulate "search for a product" --manifest="$out/webmcp.manifest.json" --provider cheaper-inference
 ```
 
 Use `--model` to choose another chat model that supports JSON mode. In the SDK, pass `{ provider: "cheaper-inference", apiKey: process.env.CHEAPER_INFERENCE_API_KEY }` to `enhanceWithLlm` as the third argument. The CLI only reads this key when you select Cheaper Inference and never falls back to a different provider's key for these requests.
