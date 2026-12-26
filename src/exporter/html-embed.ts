@@ -14,11 +14,13 @@ export function generateHtmlEmbed(
   lines.push("(function() {");
   lines.push('  "use strict";');
   lines.push("");
-  lines.push("  if (!navigator.modelContext) return;");
+  lines.push("  // Chrome exposes document.modelContext; navigator.modelContext is the older surface polyfills still use.");
+  lines.push("  var mc = document.modelContext || navigator.modelContext;");
+  lines.push("  if (!mc) return;");
   lines.push("");
 
   for (const tool of tools) {
-    lines.push("  navigator.modelContext.registerTool({");
+    lines.push("  mc.registerTool({");
     lines.push(`    name: ${JSON.stringify(tool.name)},`);
     lines.push(`    description: ${JSON.stringify(tool.description)},`);
     lines.push(`    inputSchema: ${indentJson(tool.inputSchema, 4)},`);

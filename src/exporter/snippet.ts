@@ -46,26 +46,27 @@ function generateMainFile(tools: ToolSpec[], lang: OutputLang): string {
 
   lines.push("// Check for WebMCP API support (Chrome 146+)");
   if (lang === "ts") {
+    lines.push("interface WebMCPModelContext {");
+    lines.push("  registerTool(def: {");
+    lines.push("    name: string;");
+    lines.push("    description: string;");
+    lines.push("    inputSchema: Record<string, unknown>;");
+    lines.push("    annotations?: Record<string, string>;");
+    lines.push("    execute: (params: Record<string, unknown>) => Promise<{ content: Array<{ type: string; text: string }> }>;");
+    lines.push("  }, options?: { signal?: AbortSignal }): unknown;");
+    lines.push("}");
     lines.push("declare global {");
-    lines.push("  interface Navigator {");
-    lines.push("    modelContext?: {");
-    lines.push("      registerTool(def: {");
-    lines.push("        name: string;");
-    lines.push("        description: string;");
-    lines.push("        inputSchema: Record<string, unknown>;");
-    lines.push("        annotations?: Record<string, string>;");
-    lines.push("        execute: (params: Record<string, unknown>) => Promise<{ content: Array<{ type: string; text: string }> }>;");
-    lines.push("      }): void;");
-    lines.push("      unregisterTool(name: string): void;");
-    lines.push("    };");
-    lines.push("  }");
+    lines.push("  interface Document { modelContext?: WebMCPModelContext; }");
+    lines.push("  interface Navigator { modelContext?: WebMCPModelContext; }");
     lines.push("}");
     lines.push("");
   }
 
   lines.push("function initWebMCPTools() {");
-  lines.push("  if (!navigator.modelContext) {");
-  lines.push('    console.warn("[WebMCP] navigator.modelContext not available. Ensure Chrome 146+ with experimental features enabled.");');
+  lines.push("  // Chrome exposes document.modelContext; navigator.modelContext is the older surface polyfills still use.");
+  lines.push("  const mc = document.modelContext ?? navigator.modelContext;");
+  lines.push("  if (!mc) {");
+  lines.push('    console.warn("[WebMCP] document.modelContext not available. Ensure Chrome 146+ with experimental features enabled.");');
   lines.push("    return;");
   lines.push("  }");
   lines.push("");
@@ -74,7 +75,7 @@ function generateMainFile(tools: ToolSpec[], lang: OutputLang): string {
     lines.push(`  // Tool: ${tool.name}`);
     lines.push(`  // Safety: ${tool.safety.level}${tool.safety.requiresConfirm ? " (requires confirmation)" : ""}`);
     lines.push(`  // Source: ${tool.provenance.pageUrl}`);
-    lines.push("  navigator.modelContext.registerTool({");
+    lines.push("  mc.registerTool({");
     lines.push(`    name: ${JSON.stringify(tool.name)},`);
     lines.push(`    description: ${JSON.stringify(tool.description)},`);
 

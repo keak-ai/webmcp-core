@@ -21,7 +21,7 @@ npm install @keak/webmcp-core
 
 ---
 
-Point this at a URL. It crawls the site, finds every form, API call, and interactive element, then outputs structured tool definitions that work with Chrome's `navigator.modelContext` API. Supports the **Imperative API** (`registerTool()`) and the **Declarative API** (HTML form annotations). Works with Next.js, React, Vue, Svelte, Vite, Shopify, Astro, and plain HTML.
+Point this at a URL. It crawls the site, finds every form, API call, and interactive element, then outputs structured tool definitions that work with Chrome's `document.modelContext` API. Supports the **Imperative API** (`registerTool()`) and the **Declarative API** (HTML form annotations). Works with Next.js, React, Vue, Svelte, Vite, Shopify, Astro, and plain HTML.
 
 ## What is WebMCP?
 
@@ -29,7 +29,7 @@ Point this at a URL. It crawls the site, finds every form, API call, and interac
 
 Chrome exposes two APIs:
 
-- **Imperative** — `navigator.modelContext.registerTool()` with an `execute` callback
+- **Imperative** — `document.modelContext.registerTool()` with an `execute` callback
 - **Declarative** — `<form>` elements annotated with `toolname`, `tooldescription`, and `toolparamdescription` attributes; Chrome auto-converts them to tools
 
 This package generates output compatible with both.
@@ -63,7 +63,7 @@ WebMCP requires Chrome 146 or later with an experimental flag enabled.
 3. Set the flag to **Enabled**
 4. Relaunch Chrome
 
-After that, `navigator.modelContext` is available on any page. Your generated tool files call `registerTool()` on this object.
+After that, `document.modelContext` is available on any page. Your generated tool files call `registerTool()` on this object.
 
 > Edge support is expected mid-to-late 2026. Firefox and Safari have not announced timelines.
 
@@ -191,7 +191,8 @@ const summary = lintSummary(results);
 The `snippet`, `react-hook`, and `html-embed` formats generate code like this:
 
 ```ts
-navigator.modelContext.registerTool({
+const mc = document.modelContext ?? navigator.modelContext;
+mc.registerTool({
   name: "site_search_products",
   description: "Search products by keyword on example.com.",
   inputSchema: {
@@ -295,11 +296,11 @@ Yes. Playwright renders the page fully before capturing the DOM, so dynamic cont
 
 **What Chrome version do I need?**
 
-Chrome 146 or later, with `chrome://flags/#enable-experimental-web-platform-features` enabled. The generated code calls `navigator.modelContext.registerTool()`, which is gated behind this flag.
+Chrome 146 or later, with `chrome://flags/#enable-experimental-web-platform-features` enabled. The generated code calls `document.modelContext.registerTool()`, which is gated behind this flag. It falls back to `navigator.modelContext`, which older polyfills still use.
 
 **Can I use this without Chrome?**
 
-The tool generation pipeline (scan, extract, synthesize, export) runs anywhere Node.js runs. Chrome is only needed at runtime to expose the generated tools to AI agents via the `navigator.modelContext` API.
+The tool generation pipeline (scan, extract, synthesize, export) runs anywhere Node.js runs. Chrome is only needed at runtime to expose the generated tools to AI agents via the `document.modelContext` API.
 
 **How does safety classification work?**
 
