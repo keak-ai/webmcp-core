@@ -24,19 +24,21 @@ export function generateUserscript(
   lines.push("(function() {");
   lines.push('  "use strict";');
   lines.push("");
-  lines.push("  if (!navigator.modelContext) {");
-  lines.push('    console.warn("[WebMCP Userscript] navigator.modelContext not available.");');
+  lines.push("  // Chrome exposes document.modelContext; navigator.modelContext is the older surface polyfills still use.");
+  lines.push("  const mc = document.modelContext ?? navigator.modelContext;");
+  lines.push("  if (!mc) {");
+  lines.push('    console.warn("[WebMCP Userscript] document.modelContext not available.");');
   lines.push("    return;");
   lines.push("  }");
   lines.push("");
 
   for (const tool of tools) {
     lines.push(`  // Tool: ${tool.name} (${tool.safety.level})`);
-    lines.push("  navigator.modelContext.registerTool({");
+    lines.push("  mc.registerTool({");
     lines.push(`    name: ${JSON.stringify(tool.name)},`);
     lines.push(`    description: ${JSON.stringify(tool.description)},`);
     lines.push(`    inputSchema: ${JSON.stringify(tool.inputSchema)},`);
-    lines.push("    handler: async (params) => {");
+    lines.push("    execute: async (params) => {");
     lines.push(`      // TODO: Implement ${tool.name} handler`);
     lines.push("      return { success: true };");
     lines.push("    },");

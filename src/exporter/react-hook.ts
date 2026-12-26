@@ -15,19 +15,19 @@ export function generateReactHook(
   lines.push('import { useEffect } from "react";');
   lines.push("");
 
+  lines.push("interface WebMCPModelContext {");
+  lines.push("  registerTool(def: {");
+  lines.push("    name: string;");
+  lines.push("    description: string;");
+  lines.push("    inputSchema: Record<string, unknown>;");
+  lines.push("    annotations?: Record<string, string>;");
+  lines.push("    execute: (params: Record<string, unknown>) => Promise<{ content: Array<{ type: string; text: string }> }>;");
+  lines.push("  }, options?: { signal?: AbortSignal }): unknown;");
+  lines.push("  unregisterTool?(name: string): void;");
+  lines.push("}");
   lines.push("declare global {");
-  lines.push("  interface Navigator {");
-  lines.push("    modelContext?: {");
-  lines.push("      registerTool(def: {");
-  lines.push("        name: string;");
-  lines.push("        description: string;");
-  lines.push("        inputSchema: Record<string, unknown>;");
-  lines.push("        annotations?: Record<string, string>;");
-  lines.push("        execute: (params: Record<string, unknown>) => Promise<{ content: Array<{ type: string; text: string }> }>;");
-  lines.push("      }): void;");
-  lines.push("      unregisterTool(name: string): void;");
-  lines.push("    };");
-  lines.push("  }");
+  lines.push("  interface Document { modelContext?: WebMCPModelContext; }");
+  lines.push("  interface Navigator { modelContext?: WebMCPModelContext; }");
   lines.push("}");
   lines.push("");
 
@@ -47,11 +47,14 @@ export function generateReactHook(
   lines.push(" */");
   lines.push("export function useWebMCPTools(): void {");
   lines.push("  useEffect(() => {");
-  lines.push("    if (!navigator.modelContext) return;");
+  lines.push("    // Chrome exposes document.modelContext; navigator.modelContext is the older surface polyfills still use.");
+  lines.push("    const mc = document.modelContext ?? navigator.modelContext;");
+  lines.push("    if (!mc) return;");
+  lines.push("    const controller = new AbortController();");
   lines.push("");
 
   for (const tool of tools) {
-    lines.push("    navigator.modelContext.registerTool({");
+    lines.push("    mc.registerTool({");
     lines.push(`      name: ${JSON.stringify(tool.name)},`);
     lines.push(`      description: ${JSON.stringify(tool.description)},`);
     lines.push(`      inputSchema: ${indentJson(tool.inputSchema, 6)},`);
@@ -67,14 +70,16 @@ export function generateReactHook(
     lines.push("      execute: async (params: Record<string, unknown>) => {");
     lines.push(...generateHandlerBody(tool, 8));
     lines.push("      },");
-    lines.push("    });");
+    lines.push("    }, { signal: controller.signal });");
     lines.push("");
   }
 
   const toolNames = tools.map((t) => JSON.stringify(t.name));
   lines.push("    return () => {");
+  lines.push("      // Aborting the signal removes the tools; unregisterTool covers polyfills that predate it.");
+  lines.push("      controller.abort();");
   for (const name of toolNames) {
-    lines.push(`      navigator.modelContext?.unregisterTool(${name});`);
+    lines.push(`      mc.unregisterTool?.(${name});`);
   }
   lines.push("    };");
   lines.push("  }, []);");
